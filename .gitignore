@@ -1,0 +1,31 @@
+# Dependencias y build
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secretos: NUNCA versionar. Solo .env.example lleva marcadores.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Datos locales (contienen PII cifrada y evidencias)
+data/
+storage/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+prisma/*.db*
+
+# Logs y sistema
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/
+.idea/

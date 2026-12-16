@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.github
+.githooks
+coverage
+data
+storage
+*.db
+*.db-*
+*.log
+.env
+.env.*
+!.env.example
+Dockerfile

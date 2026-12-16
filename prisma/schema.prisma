@@ -1,0 +1,184 @@
+// Jornada Segura — esquema de datos (SQLite)
+// Los "enums" son String validados con zod en src/lib/domain.ts (portables en SQLite).
+// Montos SIEMPRE en centavos enteros.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Contadores atómicos para folios (JS-000123) y numRef (1-7 dígitos).
+model Sequence {
+  name  String @id
+  value Int    @default(0)
+}
+
+model Worker {
+  id                   String    @id @default(cuid())
+  fullName             String
+  role                 String
+  /// PII cifrada con AES-256-GCM ("v1:iv:tag:ct")
+  phoneEnc             String
+  phoneLast4           String
+  clabeEnc             String
+  clabeLast4           String
+  /// HMAC-SHA256 de la CLABE: detecta duplicados sin descifrar
+  clabeHash            String    @unique
+  bankCode             String
+  bankName             String
+  peyBankAccountId     String?   @unique
+  /// ACTIVE | PENDING_BANXICO | ERROR | NOT_REGISTERED
+  bankAccountStatus    String    @default("NOT_REGISTERED")
+  bankAccountError     String?
+  bankAccountCheckedAt DateTime?
+  isDemo               Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  jornadas             Jornada[]
+
+  @@index([bankAccountStatus])
+}
+
+model Jornada {
+  id                   String           @id @default(cuid())
+  folio                String           @unique
+  workerId             String
+  worker               Worker           @relation(fields: [workerId], references: [id], onDelete: Restrict)
+  /// EVENTOS | OBRA | LOGISTICA | SEGURIDAD
+  sector               String
+  site                 String
+  description          String
+  /// JORNADA | TURNO | DESTAJO
+  payType              String
+  rateCents            Int
+  unitLabel            String?
+  unitsTarget          Int?
+  unitsDone            Int?
+  scheduledStart       DateTime
+  scheduledEnd         DateTime
+  checkInAt            DateTime
+  checkOutAt           DateTime?
+  closingNote          String?
+  evidenceFile         String?
+  evidenceMime         String?
+  complianceScore      Int?
+  /// CUMPLE | REVISAR | NO_CUMPLE
+  complianceLevel      String?
+  /// JSON: [{ code, severity, message }]
+  complianceFindings   String?
+  suggestedAmountCents Int?
+  approvedAmountCents  Int?
+  adjustmentReason     String?
+  approvalNote         String?
+  approvedAt           DateTime?
+  /// EN_CURSO | EVIDENCIA_SUBIDA | LISTO_PARA_PAGAR | PAGADO | CANCELADA
+  status               String           @default("EN_CURSO")
+  paidAt               DateTime?
+  receiptToken         String           @unique
+  isDemo               Boolean          @default(false)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  paymentRequests      PaymentRequest[]
+  payments             Payment[]
+
+  @@index([status])
+  @@index([paidAt])
+  @@index([updatedAt])
+}
+
+/// Mensaje de cobro CoDi creado en Pey (QR o push).
+model PaymentRequest {
+  id                String    @id @default(cuid())
+  jornadaId         String
+  jornada           Jornada   @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  /// QR | PUSH
+  method            String
+  numRef            String
+  amountCents       Int
+  concept           String
+  /// WORKER_ACCOUNT | CONCENTRADORA
+  destination       String
+  bankAccountIdSent String?
+  payerPhoneLast4   String?
+  /// QR: id (IDC de Banxico) devuelto por /codi/qr
+  codiQrId          String?   @unique
+  qrString          String?
+  /// PUSH: transactionId devuelto por /codi/pn
+  peyTransactionId  String?   @unique
+  codiId            String?
+  /// CREATING | PENDING | PAID | EXPIRED | FAILED
+  status            String    @default("CREATING")
+  errorCode         String?
+  expiresAt         DateTime
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  payments          Payment[]
+
+  @@index([jornadaId, status])
+  @@index([numRef, amountCents])
+  @@index([updatedAt])
+}
+
+/// Liquidación confirmada. transactionId único = idempotencia de negocio.
+model Payment {
+  id                   String          @id @default(cuid())
+  transactionId        String          @unique
+  /// codi.qr.payment_received | codi.pn.payment_received
+  eventType            String
+  /// PEY | SIMULATOR
+  source               String
+  jornadaId            String?
+  jornada              Jornada?        @relation(fields: [jornadaId], references: [id], onDelete: Restrict)
+  paymentRequestId     String?
+  paymentRequest       PaymentRequest? @relation(fields: [paymentRequestId], references: [id], onDelete: Restrict)
+  amountCents          Int
+  expectedAmountCents  Int?
+  concept              String
+  numRef               String
+  codiQrId             String?
+  bankAccountId        String?
+  /// WORKER_ACCOUNT | CONCENTRADORA (copiado del cobro al liquidar)
+  destination          String?
+  trackingKey          String?
+  payerClabeLast4      String?
+  datePaid             DateTime
+  /// PENDIENTE_VERIFICACION | CONCILIADO | PAGO_EXCEDENTE | MONTO_DISCREPANTE | SIN_COBRO | ERROR_VERIFICACION | SIMULADO
+  reconciliationStatus String
+  verifiedAt           DateTime?
+  feeCents             Int?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  @@index([reconciliationStatus])
+  @@index([datePaid])
+  @@index([updatedAt])
+}
+
+/// Idempotencia de transporte (webhook-id de Standard Webhooks).
+model WebhookEvent {
+  id              String   @id @default(cuid())
+  webhookId       String   @unique
+  eventType       String
+  /// PROCESSED | DUPLICATE_TX | IGNORED | UNMATCHED | EXCEPTION
+  outcome         String
+  payloadRedacted String
+  receivedAt      DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  action     String
+  entityType String
+  entityId   String
+  actor      String
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

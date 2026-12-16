@@ -1,0 +1,24 @@
+title = "Jornada Segura"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "pey-webhook-secret"
+description = "Secreto de webhook de Pey (Standard Webhooks)"
+regex = '''whsec_[A-Za-z0-9+/=]{16,}'''
+tags = ["pey", "webhook"]
+
+[[rules]]
+id = "pey-api-key-assignment"
+description = "PEY_API_KEY con valor"
+regex = '''PEY_API_KEY\s*[=:]\s*["']?[A-Za-z0-9_\-.]{12,}'''
+tags = ["pey"]
+
+[[rules]]
+id = "app-secret-assignment"
+description = "Secretos de la app con valor"
+regex = '''(SESSION_SECRET|DATA_ENCRYPTION_KEY|SUPERVISOR_PASSWORD_HASH)\s*[=:]\s*["']?[A-Za-z0-9_\-+/=:]{16,}'''
+
+[allowlist]
+paths = ['''\.env\.example$''', '''package-lock\.json$''']

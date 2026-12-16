@@ -1,0 +1,9 @@
+#!/bin/sh
+# Bloquea commits con secretos o datos personales. Instalar con: npm run hooks:install
+set -e
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --config .gitleaks.toml --no-banner || exit 1
+else
+  echo "aviso: gitleaks no está instalado (pacman -S gitleaks); se usa solo el escáner interno."
+fi
+node scripts/scan-secrets.mjs --staged

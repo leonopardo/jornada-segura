@@ -1,0 +1,49 @@
+{
+  "name": "jornada-segura",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Liquidación instantánea por jornada, turno o destajo verificado con CoDi y la API de Pey.",
+  "engines": {
+    "node": ">=20.18"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "start:prod": "prisma migrate deploy && next start -H 0.0.0.0 -p ${PORT:-3000}",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "setup": "node scripts/setup-env.mjs",
+    "hash-password": "node scripts/hash-password.mjs",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "check": "npm run typecheck && npm run test && npm run scan:secrets"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "jose": "6.3.1",
+    "next": "15.5.29",
+    "prisma": "6.19.3",
+    "qrcode": "1.5.4",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "server-only": "0.0.1",
+    "sharp": "0.34.5",
+    "standardwebhooks": "1.4.2",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.1.17",
+    "@types/react-dom": "19.1.11",
+    "autoprefixer": "10.4.21",
+    "postcss": "8.5.6",
+    "tailwindcss": "3.4.19",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}
