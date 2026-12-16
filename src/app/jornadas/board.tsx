@@ -11,6 +11,7 @@ import { NewJornadaDialog } from "./new-jornada-dialog";
 import { CheckoutDialog } from "./checkout-dialog";
 import { ApproveDialog } from "./approve-dialog";
 import { LiquidarModal } from "@/components/liquidar-modal";
+import { EvidenceLinkDialog } from "./evidence-link-dialog";
 
 const COLUMNS = [
   { status: "EN_CURSO", title: "En curso", hint: "Registra la salida y la evidencia" },
@@ -19,7 +20,7 @@ const COLUMNS = [
   { status: "PAGADO", title: "Pagado", hint: "Recibo digital disponible" },
 ] as const;
 
-type Dialog = { kind: "new" } | { kind: "checkout" | "approve" | "pay"; jornada: JornadaCardDTO } | null;
+type Dialog = { kind: "new" } | { kind: "checkout" | "approve" | "pay" | "link"; jornada: JornadaCardDTO } | null;
 
 export function Board({ initial, defaultPayerLast4 }: { initial: JornadaCardDTO[]; defaultPayerLast4: string | null }) {
   const { data, refresh } = usePolling<JornadaCardDTO[]>("/api/jornadas", { initial });
@@ -77,6 +78,7 @@ export function Board({ initial, defaultPayerLast4 }: { initial: JornadaCardDTO[
                     key={j.id}
                     j={j}
                     onCheckout={() => setDialog({ kind: "checkout", jornada: j })}
+                    onLink={() => setDialog({ kind: "link", jornada: j })}
                     onApprove={() => setDialog({ kind: "approve", jornada: j })}
                     onPay={() => setDialog({ kind: "pay", jornada: j })}
                     onReject={() => simpleAction(j, "reject")}
@@ -93,6 +95,7 @@ export function Board({ initial, defaultPayerLast4 }: { initial: JornadaCardDTO[
       {dialog?.kind === "checkout" && live && <CheckoutDialog jornada={live} onClose={close} />}
       {dialog?.kind === "approve" && live && <ApproveDialog jornada={live} onClose={close} />}
       {dialog?.kind === "pay" && live && <LiquidarModal jornada={live} defaultPayerLast4={defaultPayerLast4} onClose={close} />}
+      {dialog?.kind === "link" && <EvidenceLinkDialog jornada={dialog.jornada} onClose={close} />}
     </div>
   );
 }
@@ -108,6 +111,7 @@ function amountLine(j: JornadaCardDTO): string {
 function Card({
   j,
   onCheckout,
+  onLink,
   onApprove,
   onPay,
   onReject,
@@ -115,6 +119,7 @@ function Card({
 }: {
   j: JornadaCardDTO;
   onCheckout: () => void;
+  onLink: () => void;
   onApprove: () => void;
   onPay: () => void;
   onReject: () => void;
@@ -170,6 +175,9 @@ function Card({
             </button>
             <button className="btn-danger btn-sm" onClick={onCancel}>
               Cancelar
+            </button>
+            <button className="w-full rounded-lg py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50" onClick={onLink}>
+              📲 Enviar enlace al trabajador
             </button>
           </>
         )}

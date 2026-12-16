@@ -4,7 +4,16 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 // Autenticación + CSP con nonce + bloqueo de Origin cruzado en mutaciones.
 // Los Route Handlers vuelven a validar sesión (defensa en profundidad).
 
-const PUBLIC_PATHS = [/^\/login$/, /^\/api\/auth\/login$/, /^\/api\/webhooks\/pey$/, /^\/recibo\/[^/]+$/, /^\/api\/health$/];
+// Rutas sin cookie de supervisor. Las de recibo y evidencia se autorizan con token en la propia página/handler.
+const PUBLIC_PATHS = [
+  /^\/login$/,
+  /^\/api\/auth\/login$/,
+  /^\/api\/webhooks\/pey$/,
+  /^\/recibo\/[^/]+$/,
+  /^\/evidencia\/[^/]+$/,
+  /^\/api\/public\/jornadas\/[^/]+\/evidencia$/,
+  /^\/api\/health$/,
+];
 
 function buildCsp(nonce: string): string {
   const dev = process.env.NODE_ENV !== "production";
@@ -65,7 +74,7 @@ export async function middleware(req: NextRequest) {
   requestHeaders.set("Content-Security-Policy", csp);
   const res = NextResponse.next({ request: { headers: requestHeaders } });
   res.headers.set("Content-Security-Policy", csp);
-  if (pathname.startsWith("/recibo/")) {
+  if (pathname.startsWith("/recibo/") || pathname.startsWith("/evidencia/")) {
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
     res.headers.set("Cache-Control", "private, no-store");
   }

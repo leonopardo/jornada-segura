@@ -80,6 +80,17 @@ export const checkoutSchema = z.object({
   unitsDone: z.coerce.number().int().min(0).max(1_000_000).optional(),
 });
 
+/** Cierre desde el enlace público del trabajador: la hora de salida la fija el servidor. */
+export const publicEvidenceSchema = z.object({
+  closingNote: text(15, 1000, "Nota de cierre"),
+  unitsDone: z.coerce
+    .number({ invalid_type_error: "Las unidades deben ser un número" })
+    .int("Las unidades deben ser un número entero")
+    .min(0)
+    .max(1_000_000)
+    .optional(),
+});
+
 export const approveSchema = z.object({
   amount: z.union([z.string(), z.number()]).optional().nullable(),
   adjustmentReason: z.string().trim().max(300).optional().nullable(),

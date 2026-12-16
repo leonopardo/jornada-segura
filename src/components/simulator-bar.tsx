@@ -19,7 +19,7 @@ interface Pending {
 // ENABLE_DEMO_SIMULATOR=true; esta barra solo es la interfaz.
 export function SimulatorBar() {
   const pathname = usePathname();
-  const hidden = pathname.startsWith("/recibo");
+  const hidden = pathname.startsWith("/recibo") || pathname.startsWith("/evidencia");
   const { data, refresh, error } = usePolling<Pending[]>(hidden ? null : "/api/simulator/pending", { intervalMs: 2000 });
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);

@@ -18,6 +18,11 @@ export const LIMITS = {
   upload: { max: 30, windowMs: 60_000 },
   verify: { max: 20, windowMs: 60_000 },
   demo: { max: 10, windowMs: 60_000 },
+  linkIssue: { max: 30, windowMs: 60_000 },
+  // Enlace público de evidencia: por IP holgado (las redes móviles comparten IP vía CGNAT,
+  // p. ej. una cuadrilla entera en el mismo evento) y por jornada estricto.
+  publicEvidence: { max: 60, windowMs: 10 * 60_000 },
+  publicEvidenceJornada: { max: 8, windowMs: 10 * 60_000 },
   webhook: { max: 300, windowMs: 60_000 },
 } as const;
 

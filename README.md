@@ -33,6 +33,7 @@ Jornada Segura **no compite con la nómina quincenal**. Sustituye el **pago diar
 1. **Cuadrilla** (`/trabajadores`): alta con nombre, puesto, teléfono y CLABE (con validación del dígito verificador).
 2. **Jornadas** (`/jornadas`): `EN_CURSO` → registrar salida, nota y foto → `EVIDENCIA_SUBIDA`. Un analizador automático evalúa horas, retardo, destajo contra meta, evidencia y palabras de incidente, y sugiere el monto → el supervisor aprueba → `LISTO_PARA_PAGAR`.
 3. **Liquidar Jornada con CoDi**: un modal con QR o push. Cuando llega el webhook, la jornada pasa a `PAGADO` y se habilita el recibo.
+   - **Desde el celular del trabajador:** en una tarjeta *En curso*, "Enviar enlace al trabajador" copia un enlace firmado (`/evidencia/[id]?t=…`) y abre WhatsApp. El trabajador escribe su nota, toma o elige su foto y envía, sin cuenta ni contraseña. El enlace solo sirve para esa jornada, vence en 24 h y deja de funcionar al registrarse la salida.
 4. **Recibo** (`/recibo/[jornadaId]?t=…`): folio, monto, `transactionId`, clave de rastreo y destino. Se abre con un token de 128 bits y se comparte por WhatsApp.
 5. **Contabilidad** (`/contabilidad`): tabla auditable, verificación contra Pey y **Exportar Póliza Contable (CSV)**.
 
@@ -148,7 +149,7 @@ El Dockerfile fija `NEXT_PUBLIC_ENABLE_DEMO_SIMULATOR=false` y `ENABLE_DEMO_SIMU
 
 ## Pruebas
 
-`npm test` corre 58 pruebas sobre:
+`npm test` corre 64 pruebas sobre:
 
 - validación de CLABE;
 - el cliente de Pey (body exacto, `bankAccountId` solo con cuenta activa, montos de 1 centavo, mapeo de errores, sin reintentos);
@@ -156,7 +157,8 @@ El Dockerfile fija `NEXT_PUBLIC_ENABLE_DEMO_SIMULATOR=false` y `ENABLE_DEMO_SIMU
 - liquidación e idempotencia sobre SQLite real (duplicados, excedente, discrepancia, push por `numRef`);
 - el analizador;
 - el CSV (anti-fórmulas, partida doble);
-- la redacción de logs.
+- la redacción de logs;
+- el token firmado del enlace de evidencia (jornada, propósito, firma y expiración).
 
 ## Alcance y aviso
 

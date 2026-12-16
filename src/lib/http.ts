@@ -107,6 +107,45 @@ export async function readJson(req: NextRequest, maxBytes = 32_000): Promise<unk
   }
 }
 
+/**
+ * Lee un multipart/form-data con tope estricto de bytes, aunque el cliente no envíe
+ * Content-Length (cuerpos chunked). Pensado para endpoints públicos.
+ */
+export async function readFormDataLimited(req: NextRequest, maxBytes: number): Promise<FormData> {
+  const declared = Number(req.headers.get("content-length") ?? 0);
+  if (declared > maxBytes) throw new ApiError(413, "TOO_LARGE", "La foto es demasiado grande (máx. 3 MB).");
+  const contentType = req.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().startsWith("multipart/form-data")) throw new ApiError(415, "BAD_FORM", "Formulario inválido.");
+  if (!req.body) throw new ApiError(400, "BAD_FORM", "Formulario inválido.");
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw new ApiError(413, "TOO_LARGE", "La foto es demasiado grande (máx. 3 MB).");
+    }
+    chunks.push(value);
+  }
+  try {
+    return await new Response(Buffer.concat(chunks), { headers: { "content-type": contentType } }).formData();
+  } catch {
+    throw new ApiError(400, "BAD_FORM", "Formulario inválido.");
+  }
+}
+
+/** Origen público de la app (https en producción) a partir de los headers del proxy. */
+export function publicBaseUrl(req: NextRequest): string {
+  const proto = process.env.NODE_ENV === "production" ? "https" : req.nextUrl.protocol.replace(":", "");
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").split(",")[0]!.trim();
+  if (!/^[A-Za-z0-9.\-]+(:\d{1,5})?$/.test(host)) throw new ApiError(409, "BAD_HOST", "No se pudo construir el enlace.");
+  return `${proto}://${host}`;
+}
+
 /** Respuesta JSON con ETag: devuelve 304 si el cliente ya tiene la versión. */
 export function jsonWithEtag(req: NextRequest, data: unknown, version: string): Response {
   const etag = `W/"${version}"`;

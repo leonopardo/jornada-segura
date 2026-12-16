@@ -14,7 +14,7 @@ const LINKS = [
 export function Nav({ simulator }: { simulator: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
-  if (pathname.startsWith("/recibo") || pathname === "/login") return null;
+  if (pathname.startsWith("/recibo") || pathname.startsWith("/evidencia") || pathname === "/login") return null;
 
   async function logout() {
     await api("/api/auth/logout", { method: "POST" }).catch(() => undefined);

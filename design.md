@@ -375,6 +375,13 @@ Está excluido del middleware de sesión y de la verificación de `Origin`. Limi
 | `/jornadas` | 🔒 | Tablero por estado + modal de liquidación |
 | `/contabilidad` | 🔒 | Tabla y exportación |
 | `/recibo/[jornadaId]?t=<token>` | Token | Server Component que compara el token en tiempo constante; `noindex`; `Referrer-Policy: no-referrer` |
+| `/evidencia/[jornadaId]?t=<token>` | Token HMAC | Cierre de jornada desde el celular del trabajador (ver §5.10) |
+
+### 5.10 Enlace de evidencia del trabajador
+
+- **Token:** `"<exp base36>.<HMAC-SHA256 base64url>"` sobre `v1|evidence|<jornadaId>|<exp>`, con una llave derivada de `SESSION_SECRET` por HKDF (distinta de la que firma la sesión). No se guarda en BD. Vence a las 24 h y, en la práctica, sirve una sola vez: solo se acepta mientras la jornada está `EN_CURSO`.
+- `POST /api/jornadas/:id/evidence-link` 🔒: emite `{ url, whatsappUrl, expiresAt }` y registra `EVIDENCE_LINK_ISSUED` en la bitácora.
+- `POST /api/public/jornadas/:id/evidencia?t=` (sin sesión): orden de validación token → rate limit (60/10 min por IP, 8/10 min por jornada) → estado `EN_CURSO` → cuerpo con tope de bytes aunque llegue sin `Content-Length` → zod → `saveEvidence` (mismo sanitizador) → `checkoutJornada(..., "worker-link")`. La hora de salida la fija el servidor. La respuesta no incluye el resultado del analizador.
 
 ---
 

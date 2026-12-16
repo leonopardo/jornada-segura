@@ -73,3 +73,10 @@ Next 15.5.x · React 19.1.x · Prisma 6.19.x · zod 3.25 · Tailwind 3.4 · Vite
 - [x] 8.2 Dockerfile (simulador apagado) + `railway.json`. — §15 (no probado localmente: Docker no está instalado en el equipo)
 - [x] 8.3 README: propuesta de valor, uso de la API de Pey, instalación, variables, prueba real de $0.01, webhook, declaración de terceros, aviso fiscal. — RF-13
 - [x] 8.4 Verificación final: `typecheck`, `test`, `build`, escaneo de secretos.
+
+## Fase 9 — Enlace de evidencia del trabajador
+- [x] 9.1 `signed-token.ts`: HMAC con propósito `evidence` ligado al `jornadaId`, llave derivada de `SESSION_SECRET`, vence en 24 h. — §5.10
+- [x] 9.2 `POST /api/public/jornadas/[id]/evidencia?t=`: token, rate limit, estado `EN_CURSO`, cuerpo acotado, mismo sanitizador de imagen y mismo analizador.
+- [x] 9.3 Página pública `/evidencia/[id]` móvil-first, sin barra del supervisor, con confirmación.
+- [x] 9.4 Botón "Enviar enlace al trabajador" en tarjetas `EN_CURSO` (portapapeles + WhatsApp). "Registrar salida" se conserva.
+- [x] 9.5 Pruebas: 6 unitarias del token, 42 de punta a punta y flujo real en navegador móvil; `npm run build` sin errores.
